@@ -1,0 +1,9 @@
+# List of "Active" versions. Versions listed here are the
+# Minecraft versions the mod (latest) supports
+# Empty lines and lines starting with "#" are ignored.
+26.4.1
+26.4
+26.3
+26.2
+26.1
+# 1.21.11 I want to add support for this later
