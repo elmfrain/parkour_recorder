@@ -65,8 +65,10 @@ prmod:
     removeSelected: "Remove Selected?"
     shouldDelete: "Should Delete?"
     shouldRemove: "Should Remove?"
-  keybind:
-    mainMenu: "Main Menu"
-    override: "Override"
-    play: "Play"
-    record: "Record"
+
+key:
+  category.prmod.category: "Parkour Recorder"
+  mainMenu: "Main Menu"
+  override: "Override"
+  play: "Play"
+  record: "Record"
