@@ -34,15 +34,24 @@ dependencyResolutionManagement {
     }
 }
 
+// We will focus on making it work on fabric for now, we work on forge and neoforge later
+Set<String> modloaders = Set.of("fabric")
+Set<String> mcVersionsActive = file("dev/versions/versions-active.txt").readLines().toSet()
+mcVersionsActive.removeIf(t -> t.isEmpty() || t.startsWith("#"))
+
 stonecutter {
     kotlinController = false
-    create(getRootProject()) {
-        def match = { String project, String... loaders ->
-            loaders.each { loader -> version("$project-$loader", project).buildscript("build.${loader}.gradle") }
-        }
 
-        // See https://stonecutter.kikugie.dev/wiki/start/#choosing-minecraft-versions
-        match('26.4.1', 'fabric', 'neoforge')
+    // Create projects for all modloader/activeMCversions combinations
+    create(rootProject) {
+        for(mcVersion : mcVersionsActive) {
+            for(modloader : modloaders) {
+                String id = mcVersion + "-" + modloader;
+
+                def project = version(id, mcVersion)
+                project.buildscript = "build." + modloader + ".gradle"
+            }
+        }
     }
 }
 
