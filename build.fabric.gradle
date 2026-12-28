@@ -76,7 +76,12 @@ dependencies {
 
     // Use `mod{dependency type}` even on 26.1+ - loom-back-compat converts them
     modImplementation(libs.fabric.loader)
-    fapi 'fabric-lifecycle-events-v1', 'fabric-resource-loader-v0', 'fabric-content-registries-v0', 'fabric-registry-sync-v0'
+
+    fapi 'fabric-lifecycle-events-v1',
+    'fabric-resource-loader-v0',
+    'fabric-content-registries-v0',
+    'fabric-registry-sync-v0',
+    'fabric-key-mapping-api-v1'
 }
 
 java {
@@ -111,6 +116,28 @@ tasks.named('processResources') {
     filesMatching('fabric.mod.json') { expand(props) }
 
     exclude 'META-INF/neoforge.mods.toml', 'META-INF/mods.toml', 'META-INF/accesstransformer.cfg', 'pack.mcmeta'
+}
+
+// Automatically fix .classpath to point to build/resources/main instead of resources
+tasks.named('eclipse') {
+    finalizedBy('fixEclipseClasspath')
+}
+
+tasks.register('fixEclipseClasspath') {
+    group = 'eclipse'
+    description = 'Fixes .classpath to point to build/resources/main instead of resources'
+
+    doLast {
+        def classpathFile = file('.classpath')
+        if (classpathFile.exists()) {
+            def content = classpathFile.text
+            content = content.replace('path=\"resources\"', 'path=\"build/resources/main\"')
+            classpathFile.text = content
+            println "Fixed .classpath: resources -> build/resources/main"
+        } else {
+            println "No .classpath file found to fix."
+        }
+    }
 }
 
 tasks.register('buildAndCollect', Copy) {
