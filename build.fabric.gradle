@@ -6,8 +6,9 @@ plugins {
 }
 
 // DO NOT set group = ...!
-version = "${sc.properties.get('mod.version')}+${sc.current.version}"
-base.archivesName = "${sc.properties.get('mod.id')}-fabric"
+version = "${sc.properties.get('mod.version')}"
+def mcVersion = "${sc.current.version}"
+base.archivesName = "${version}-${mcVersion}-fabric"
 
 def requiredJava =
     sc.current.parsed.matches('>=26.1')   ? JavaVersion.VERSION_25 :
@@ -19,6 +20,13 @@ def requiredJava =
 // This can be used for publishing on Modrinth and Curseforge
 def compatibleVersions = (sc.properties.rawOrNull('mod', 'mc_releases')?.asList() ?: [])
     .collect { it.toString() }
+
+sc {
+    // Stonecutter constants.
+    constants["fabric"] = true
+    constants["forge"] = false
+    constants["neoforge"] = false
+}
 
 loom {
     fabricModJsonPath = rootProject.file('src/main/resources/fabric.mod.json') // Useful for interface injection
@@ -67,7 +75,7 @@ dependencies {
     loomx.applyMojangMappings()
 
     // Use `mod{dependency type}` even on 26.1+ - loom-back-compat converts them
-    modImplementation "net.fabricmc:fabric-loader:${sc.properties.get('deps.fabric_loader')}"
+    modImplementation(libs.fabric.loader)
     fapi 'fabric-lifecycle-events-v1', 'fabric-resource-loader-v0', 'fabric-content-registries-v0', 'fabric-registry-sync-v0'
 }
 

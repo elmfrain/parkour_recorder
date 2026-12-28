@@ -1,0 +1,4 @@
+Issue:
+
+(26.4.1-fabric)
+When developing the mod using eclipse IDE and running the game using generated (from gradle) eclipse files, the .classpath points to the wrong resources folder. Resource files are processed prior to being ran (e.g. expanding macros), so the .classpath needs to point to the processed resources, not the original ones. For now, the .classpath file needs to be modified, specifically near the start where 'path="resources"' needs to be replaced with 'path="build/resources/main"', and `./gradlew :26.4.1-fabric:processResources` needs to be ran prior to launching game. This needs to be automated.

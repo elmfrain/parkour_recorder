@@ -3,7 +3,7 @@
   "id": "${id}",
   "version": "${version}",
   "name": "${name}",
-  "description": "This is an example description! Tell everyone what your mod is about!",
+  "description": "A Minecraft mod that allows you to record and playback parkour sessions.",
   "authors": [
     "elmfer"
   ],
@@ -19,7 +19,6 @@
   ],
   "accessWidener": "prmod.ct",
   "depends": {
-    "fabricloader": ">=0.17",
     "minecraft": "${minecraft}"
   }
 }
