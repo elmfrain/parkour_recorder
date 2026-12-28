@@ -1,1 +1,39 @@
-System.out.println(sc.current)
+plugins {
+    id("java")
+    id("dev.kikugie.loom-back-compat")
+}
+
+
+// --- Versioning ---
+def mc = sc.current
+def mcVersion = mc.version
+def mcVersionParsed = mc.parsed
+
+
+// --- Metadata ---
+group = "com.elmfer.prmod"
+base.archivesName = "prmod"
+version = "${version}-${name}"
+description = "A Minecraft mod that allows you to record and playback parkour sessions."
+
+
+// --- Java version selection ---
+String javaTarget = "8";
+if(mcVersionParsed >= "26.1.2")
+    javaTarget = "25"
+else if(mcVersionParsed >= "1.20.6")
+    javaTarget = "21"
+
+JavaVersion javaVersion = JavaVersion.toVersion(javaTarget)
+
+java {
+    sourceCompatibility = javaVersion
+    targetCompatibility = javaVersion
+}
+
+dependencies {
+    def mcProperty = findProperty("minecraft")
+    System.out.println(mcProperty);
+    
+    minecraft("com.mojang.minecraft:${minecraft}")
+}
