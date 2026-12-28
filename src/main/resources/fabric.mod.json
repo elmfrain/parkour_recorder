@@ -8,8 +8,8 @@
     "elmfer"
   ],
   "contact": {
-    "homepage": "https://stonecutter.kikugie.dev/",
-    "sources": "https://codeberg.org/stonecutter/template-fabric"
+    "homepage": "https://elmfer.com/",
+    "sources": "https://github.com/elmfrain/parkour_recorder"
   },
   "license": "MIT",
   "icon": "assets/${id}/icon.png",
