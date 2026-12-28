@@ -1,0 +1,22 @@
+license = "MIT"
+
+modLoader = "javafml"
+loaderVersion = "[1,)"
+
+[[mods]]
+modId = "${id}"
+displayName = "${name}"
+version = "${version}"
+authors = "elmfer"
+description = "This is an example description! Tell everyone what your mod is about!"
+
+#logoFile = "assets/${id}/icon.png"
+#displayURL = "..."
+#issueTrackerUrl = "..."
+
+[[dependencies.${id}]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

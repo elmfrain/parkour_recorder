@@ -1,0 +1,5 @@
+[versions]
+fabric-loader="0.20.1"
+
+[libraries]
+fabric-loader = { module = "net.fabricmc:fabric-loader", verson.ref = "fabric-loader" }

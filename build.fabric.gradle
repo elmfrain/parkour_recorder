@@ -1,39 +1,116 @@
 plugins {
-    id("java")
-    id("dev.kikugie.loom-back-compat")
+    // This plugin applies the correct loom variant based on the Minecraft version
+    id 'dev.kikugie.loom-back-compat'
+    alias ft.plugins.default
+    alias ft.plugins.fabric
 }
 
+// DO NOT set group = ...!
+version = "${sc.properties.get('mod.version')}+${sc.current.version}"
+base.archivesName = "${sc.properties.get('mod.id')}-fabric"
 
-// --- Versioning ---
-def mc = sc.current
-def mcVersion = mc.version
-def mcVersionParsed = mc.parsed
+def requiredJava =
+    sc.current.parsed.matches('>=26.1')   ? JavaVersion.VERSION_25 :
+    sc.current.parsed.matches('>=1.20.5') ? JavaVersion.VERSION_21 :
+    sc.current.parsed.matches('>=1.18')   ? JavaVersion.VERSION_17 :
+    sc.current.parsed.matches('>=1.17')   ? JavaVersion.VERSION_16 :
+                                            JavaVersion.VERSION_1_8
 
+// This can be used for publishing on Modrinth and Curseforge
+def compatibleVersions = (sc.properties.rawOrNull('mod', 'mc_releases')?.asList() ?: [])
+    .collect { it.toString() }
 
-// --- Metadata ---
-group = "com.elmfer.prmod"
-base.archivesName = "prmod"
-version = "${version}-${name}"
-description = "A Minecraft mod that allows you to record and playback parkour sessions."
+loom {
+    fabricModJsonPath = rootProject.file('src/main/resources/fabric.mod.json') // Useful for interface injection
+    accessWidenerPath = sc.process(
+        rootProject.file('src/main/resources/prmod.ct'),
+        'build/processed.ct'
+    )
 
+    decompilerOptions.named('vineflower') {
+        options.put('mark-corresponding-synthetics', '1') // Adds names to lambdas - useful for mixins
+    }
 
-// --- Java version selection ---
-String javaTarget = "8";
-if(mcVersionParsed >= "26.1.2")
-    javaTarget = "25"
-else if(mcVersionParsed >= "1.20.6")
-    javaTarget = "21"
+    runConfigs.all {
+        preferGradleTask = true
+        generateRunConfig = true
+        runDirectory = rootProject.file('run') // Shares the run directory between versions
+        jvmArguments.add('-Dmixin.debug.export=true') // Exports transformed classes for debugging
+    }
+}
 
-JavaVersion javaVersion = JavaVersion.toVersion(javaTarget)
+fletchingTable {
+    // Registers classes annotated with `@Mixin` in the mixin config
+    mixins.configure(sourceSets.main) {
+        mixin 'prmod.mixins.json'
+    }
 
-java {
-    sourceCompatibility = javaVersion
-    targetCompatibility = javaVersion
+    // Adds elements annotated with `@Entrypoint` to fabric.mod.json
+    fabric.configure(sourceSets.main) {
+    }
+
+    // Converts language files in `assets/*/lang/` to Json
+    lang.configure(sourceSets.main) {}
 }
 
 dependencies {
-    def mcProperty = findProperty("minecraft")
-    System.out.println(mcProperty);
-    
-    minecraft("com.mojang.minecraft:${minecraft}")
+    /**
+     * Fetches only the required Fabric API modules to not waste time downloading all of them for each version.
+     * @see <a href="https://github.com/FabricMC/fabric">List of Fabric API modules</a>
+     */
+    def fapi = { String... modules ->
+        modules.each { modImplementation fabricApi.module(it, sc.properties.get('deps.fabric_api')) }
+    }
+
+    minecraft "com.mojang:minecraft:${sc.current.version}"
+    // Applies Mojang Mappings on obfuscated versions
+    loomx.applyMojangMappings()
+
+    // Use `mod{dependency type}` even on 26.1+ - loom-back-compat converts them
+    modImplementation "net.fabricmc:fabric-loader:${sc.properties.get('deps.fabric_loader')}"
+    fapi 'fabric-lifecycle-events-v1', 'fabric-resource-loader-v0', 'fabric-content-registries-v0', 'fabric-registry-sync-v0'
+}
+
+java {
+    withSourcesJar()
+    targetCompatibility = requiredJava
+    sourceCompatibility = requiredJava
+
+    toolchain {
+        vendor = JvmVendorSpec.ADOPTIUM
+        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
+    }
+}
+
+tasks.withType(ProcessResources).configureEach {
+    def mixinJava = "JAVA_${requiredJava.majorVersion}"
+    filesMatching('*.mixins.json') { expand('java': mixinJava) }
+}
+
+tasks.named('processResources') {
+    def register = { Map<String, String> map, String key, String property ->
+        def value = sc.properties.get(property)
+        inputs.property(key, value)
+        map[key] = value
+    }
+
+    def props = [:]
+    register(props, 'id', 'mod.id')
+    register(props, 'name', 'mod.name')
+    register(props, 'version', 'mod.version')
+    register(props, 'minecraft', 'mod.mc_compat')
+
+    filesMatching('fabric.mod.json') { expand(props) }
+
+    exclude 'META-INF/neoforge.mods.toml', 'META-INF/mods.toml', 'META-INF/accesstransformer.cfg', 'pack.mcmeta'
+}
+
+tasks.register('buildAndCollect', Copy) {
+    group = 'build'
+    description = 'Builds mod jars and copies results to `build/libs/{mod version}/`'
+
+    inputs.property('version', sc.properties.get('mod.version'))
+    // loomx.mod(Sources)Jar returns the jar task for the applied loom variant
+    from(loomx.modJar.flatMap { it.archiveFile }, loomx.modSourcesJar.flatMap { it.archiveFile })
+    into(rootProject.layout.buildDirectory.file("libs/${sc.properties.get('mod.version')}"))
 }

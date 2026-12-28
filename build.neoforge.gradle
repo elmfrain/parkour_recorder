@@ -1,0 +1,107 @@
+import dev.kikugie.stonecutter.controller.task.StonecutterTaskMutexService
+
+plugins {
+    id 'net.neoforged.moddev'
+    alias ft.plugins.default
+    alias ft.plugins.neoforge
+}
+
+// DO NOT set group = ...!
+version = "${sc.properties.getOrNull('mod.version')}+${sc.current.version}"
+base.archivesName = "${sc.properties.getOrNull('mod.id')}-neoforge"
+
+def requiredJava =
+    sc.current.parsed.matches('>=26.1') ? JavaVersion.VERSION_25 :
+                                          JavaVersion.VERSION_21
+
+// This can be used for publishing on Modrinth and Curseforge
+def compatibleVersions = (sc.properties.rawOrNull('mod', 'mc_releases')?.asList() ?: [])
+    .collect { it.toString() }
+
+dependencies {
+}
+
+neoForge {
+    version = sc.properties.getOrNull('deps.neo_loader') as String
+
+    mods {
+        "${sc.properties.getOrNull('mod.id')}" {
+            sourceSet sourceSets.main
+        }
+    }
+
+    runs {
+        client {
+            gameDirectory = rootProject.file('run') // Shares the run directory between versions
+            client()
+        }
+
+        server {
+            gameDirectory = rootProject.file('run')
+            server()
+        }
+    }
+}
+
+fletchingTable {
+    // Registers classes annotated with `@Mixin` in the mixin config
+    mixins.configure(sourceSets.main) {
+        mixin 'prmod.mixins.json'
+    }
+
+    // Converts language files in `assets/*/lang/` to Json
+    lang.configure(sourceSets.main) {}
+
+    neoforge.configure(sourceSets.main) {
+        def fabric = sc.node.peer(sc.current.project.replaceFirst(/neoforge$/, 'fabric'))
+        if (fabric != null) validateWith ":${fabric.metadata.project}:validateAccessWidener"
+    }
+}
+
+java {
+    withSourcesJar()
+    targetCompatibility = requiredJava
+    sourceCompatibility = requiredJava
+
+    toolchain {
+        vendor = JvmVendorSpec.ADOPTIUM
+        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
+    }
+}
+
+tasks.named('processResources') {
+    def register = { Map<String, String> map, String key, String property ->
+        def value = sc.properties.getOrNull(property) as String
+        inputs.property(key, value)
+        map[key] = value
+    }
+
+    def props = [:]
+    register(props, 'id', 'mod.id')
+    register(props, 'name', 'mod.name')
+    register(props, 'version', 'mod.version')
+    register(props, 'minecraft', 'mod.mc_compat')
+
+    filesMatching('META-INF/neoforge.mods.toml') { expand(props) }
+
+    def mixinJava = "JAVA_${requiredJava.majorVersion}"
+    filesMatching('*.mixins.json') { expand('java': mixinJava) }
+
+    exclude 'fabric.mod.json', '*.ct', 'META-INF/mods.toml', 'pack.mcmeta'
+}
+
+tasks.named('createMinecraftArtifacts') {
+    dependsOn 'stonecutterGenerate'
+
+    // NeoForge recompiling multiple versions in parallel can slow down the system
+            usesService(StonecutterTaskMutexService.create(gradle, name))
+}
+
+tasks.register('buildAndCollect', Copy) {
+    group = 'build'
+    description = 'Builds mod jars and copies results to `build/libs/{mod version}/`'
+
+    inputs.property('version', sc.properties.getOrNull('mod.version') as String)
+    from(tasks.named('jar', Jar).flatMap { it.archiveFile }, tasks.named('sourcesJar', Jar).flatMap { it.archiveFile })
+    into(rootProject.layout.buildDirectory.file("libs/${sc.properties.getOrNull('mod.version')}"))
+}

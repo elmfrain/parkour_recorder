@@ -1,0 +1,4 @@
+# Converted to en_us.json when the mod is built
+# See https://stonecutter.kikugie.dev/wiki/v2/reference/fletching-table/languages
+prmod:
+  greeting: "Hello from Parkour Recorder!"
